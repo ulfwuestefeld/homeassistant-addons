@@ -31,11 +31,18 @@ Before running the tests, you need to install the following:
    ```
 
 4. **Home Assistant Integration Tests** (optional)
-   To run config flow and setup/unload tests:
+   On Python 3.14.2 or newer, create a **separate** virtual environment and
+   install only the official Home Assistant test framework:
    ```bash
-   pip install pytest-homeassistant-custom-component
+   pip install "pytest-homeassistant[bluetooth]==2026.12.3"
+   python -m pip check
+   pytest -p no:respx --disable-socket --allow-unix-socket tests/test_config_flow.py tests/test_init.py -q
    ```
-   The CI runs these tests against Home Assistant Core 2026.9 on Python 3.14.2.
+   Do not install `requirements.txt` or the legacy
+   `pytest-homeassistant-custom-component` into this environment: Home Assistant
+   pins dependencies separately from the add-on. CI uses Home Assistant Core
+   2026.12.3 on Python 3.14.2. The standalone tests continue to support Python
+   3.12 and later in their own environment.
 
 ### Optional Tools
 
@@ -197,10 +204,18 @@ Bevor Sie die Tests ausführen können, müssen Sie folgendes installieren:
    ```
 
 4. **Home Assistant Integrationstests** (optional)
-   Zum Ausführen der Config-Flow- und Setup-Tests:
+   Mit Python ab 3.14.2 eine **separate** virtuelle Umgebung erstellen und
+   nur das offizielle Home-Assistant-Testframework installieren:
    ```bash
-   pip install pytest-homeassistant-custom-component
+   pip install "pytest-homeassistant[bluetooth]==2026.12.3"
+   python -m pip check
+   pytest -p no:respx --disable-socket --allow-unix-socket tests/test_config_flow.py tests/test_init.py -q
    ```
+   `requirements.txt` und das alte `pytest-homeassistant-custom-component`
+   nicht in dieser Umgebung installieren: Home Assistant und das Add-on
+   verwenden unterschiedliche Abhängigkeitsversionen. Die CI testet mit Home
+   Assistant Core 2026.12.3 und Python 3.14.2. Die eigenständigen Tests
+   unterstützen weiterhin Python ab 3.12 in einer eigenen Umgebung.
 
 ### Optionale Werkzeuge
 

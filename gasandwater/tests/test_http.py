@@ -7,6 +7,7 @@ import os
 import tempfile
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from aiohttp.multipart import MultipartReader
 from custom_components.gas_water_meter.const import DOMAIN
 from custom_components.gas_water_meter.http import (
     UPLOAD_MAX_SIZE,
@@ -17,6 +18,8 @@ from custom_components.gas_water_meter.http import (
     _safe_remove,
 )
 from homeassistant.core import HomeAssistant
+
+from .conftest import MockConfigEntry
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -29,10 +32,16 @@ class MockMultipartPart:
     def __init__(self, name: str, data: bytes, content_type: str = "") -> None:
         self.name = name
         self._data = data
+        self._position = 0
         self.headers = {"Content-Type": content_type} if content_type else {}
 
     async def read(self, decode: bool = True) -> bytes:
         return self._data
+
+    async def read_chunk(self, size: int = 8192) -> bytes:
+        chunk = self._data[self._position : self._position + size]
+        self._position += len(chunk)
+        return chunk
 
     async def text(self) -> str:
         return self._data.decode()
@@ -185,6 +194,55 @@ class TestReadUpload:
         result, _, _ = await view._read_upload(request)
         assert result.status == 413
         assert "too large" in result.text
+
+    async def test_file_at_size_limit_is_accepted(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        content, _, _ = await view._read_upload(_make_request([MockMultipartPart("file", b"x" * UPLOAD_MAX_SIZE)]))
+        assert isinstance(content, bytes)
+        assert len(content) == UPLOAD_MAX_SIZE
+
+    async def test_oversized_upload_stops_reading_at_limit(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        part = MockMultipartPart("file", b"x" * (UPLOAD_MAX_SIZE + 1024 * 1024), "image/jpeg")
+        result, _, _ = await view._read_upload(_make_request([part]))
+        assert result.status == 413
+        assert UPLOAD_MAX_SIZE < part._position <= UPLOAD_MAX_SIZE + 65536
+
+    async def test_oversized_entry_id_is_rejected(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        part = MockMultipartPart("entry_id", b"x" * (UPLOAD_MAX_SIZE + 1))
+        result, _, _ = await view._read_upload(_make_request([MockMultipartPart("file", b"image"), part]))
+        assert result.status == 413
+        assert part._position < len(part._data)
+
+    async def test_invalid_entry_id_encoding_is_rejected(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        result, _, _ = await view._read_upload(
+            _make_request([MockMultipartPart("file", b"image"), MockMultipartPart("entry_id", b"\xff")])
+        )
+        assert result.status == 400
+
+    async def test_oversized_unknown_field_is_rejected(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        part = MockMultipartPart("other", b"x" * (UPLOAD_MAX_SIZE + 1024 * 1024))
+        result, _, _ = await view._read_upload(_make_request([part]))
+        assert result.status == 413
+        assert part._position < len(part._data)
+
+    async def test_multiple_file_fields_share_size_limit(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        parts = [MockMultipartPart("file", b"x" * UPLOAD_MAX_SIZE), MockMultipartPart("file", b"x" * 257)]
+        result, _, _ = await view._read_upload(_make_request(parts))
+        assert result.status == 413
+
+    async def test_nested_multipart_is_rejected(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        reader = MagicMock()
+        reader.next = AsyncMock(return_value=MagicMock(spec=MultipartReader))
+        request = MagicMock()
+        request.multipart = AsyncMock(return_value=reader)
+        result, _, _ = await view._read_upload(request)
+        assert result.status == 400
 
     async def test_invalid_multipart(self, hass: HomeAssistant) -> None:
         view = ImageUploadView(hass)
@@ -394,6 +452,8 @@ class TestPostEndpoint:
 
     async def test_post_with_processing_error(self, hass: HomeAssistant) -> None:
         view = ImageUploadView(hass)
+        entry = MockConfigEntry(domain=DOMAIN, entry_id="test_entry_1")
+        entry.add_to_hass(hass)
         parts = [
             MockMultipartPart("file", b"\xff\xd8\xff\xe0" + b"\x00" * 100, "image/jpeg"),
             MockMultipartPart("entry_id", b"test_entry_1"),
@@ -412,3 +472,29 @@ class TestPostEndpoint:
         request = _make_request(None)
         response = await view.post(request)
         assert response.status == 400
+
+    async def test_post_rejects_unknown_entry_id(self, hass: HomeAssistant) -> None:
+        view = ImageUploadView(hass)
+        request = _make_request([MockMultipartPart("file", b"image"), MockMultipartPart("entry_id", b"../other")])
+        with patch.object(view, "_process_image", new_callable=AsyncMock) as process:
+            response = await view.post(request)
+        assert response.status == 400
+        process.assert_not_awaited()
+
+    async def test_post_rejects_other_integration_entry(self, hass: HomeAssistant) -> None:
+        entry = MockConfigEntry(domain="other", entry_id="other_entry")
+        entry.add_to_hass(hass)
+        view = ImageUploadView(hass)
+        request = _make_request([MockMultipartPart("file", b"image"), MockMultipartPart("entry_id", b"other_entry")])
+        response = await view.post(request)
+        assert response.status == 400
+
+    async def test_post_accepts_meter_entry(self, hass: HomeAssistant) -> None:
+        entry = MockConfigEntry(domain=DOMAIN, entry_id="test_entry_1")
+        entry.add_to_hass(hass)
+        view = ImageUploadView(hass)
+        request = _make_request([MockMultipartPart("file", b"image"), MockMultipartPart("entry_id", b"test_entry_1")])
+        with patch.object(view, "_process_image", return_value={"image_path": "saved.jpg"}) as process:
+            response = await view.post(request)
+        assert response.status == 200
+        process.assert_awaited_once()

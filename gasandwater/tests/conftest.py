@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+from importlib.util import find_spec
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -20,6 +21,19 @@ from custom_components.gas_water_meter.const import (
 )
 from custom_components.gas_water_meter.db import MeterDatabase
 from homeassistant.core import HomeAssistant
+
+if find_spec("pytest_homeassistant") is not None:
+    from pytest_homeassistant.common import MockConfigEntry
+else:
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+__all__ = ["MockConfigEntry"]
+
+
+@pytest.fixture
+def hass_config_dir(tmp_path) -> str:
+    """Keep the official Home Assistant test configuration in a temporary directory."""
+    return str(tmp_path)
 
 
 @pytest.fixture(autouse=True)

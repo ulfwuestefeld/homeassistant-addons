@@ -4,14 +4,14 @@ This project and distribution include the following notable Open Source
 components and their licenses. See `sbom.md` and `sbom.json` for the full
 machine-readable Software Bill of Materials.
 
-Release: 1.5.8 (2026-11-04)
+Release: 1.5.9 (2026-12-28)
 
 Core components:
 
 - `requests >=2.34.2` — Apache-2.0
-- `acme >=5.9.0` — Apache-2.0
-- `josepy >=2.2.0` — Apache-2.0
-- `cryptography >=50.0.2` — Apache-2.0 / BSD-3-Clause
+- `acme >=5.12.1` — Apache-2.0
+- `josepy >=2.4.0` — Apache-2.0
+- `cryptography >=51.0.1` — Apache-2.0 / BSD-3-Clause
 - Home Assistant Base Python / Supervisor API — Apache-2.0
 - Python 3 from the Home Assistant base image — PSF-2.0
 - Alpine Linux 3.24, musl and libffi — various / MIT
@@ -19,7 +19,8 @@ Core components:
 Development & testing:
 
 - `pytest >=9.2.0` — MIT
-- `pytest-asyncio >=1.4.1.post1` — Apache-2.0
+- `pytest-asyncio >=1.5.0` — Apache-2.0
+- `pytest-homeassistant 2026.12.3` (separate integration test environment) — Apache-2.0
 - `pytest-cov >=7.1.0` — MIT
 - `responses >=0.26.3` — Apache-2.0
 - `ruff >=0.17.3` — MIT

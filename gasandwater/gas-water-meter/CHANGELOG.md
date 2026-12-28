@@ -5,6 +5,22 @@ All notable changes to the Gas & Water Meter project will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.5] - 2026-12-28
+
+### Fixed
+
+- Enforced image upload limits while reading and rejected unknown meter IDs.
+- Updated vulnerable frontend build and test dependencies to patched versions,
+  including a Koa 3 override for the test server.
+- Require patched pillow-heif in the add-on image and on Home Assistant
+  Python 3.13 and newer while retaining compatibility with Python 3.12.
+
+### Changed
+
+- Refreshed frontend dependencies and restored the merged Ruff minimum.
+- Switched the Python 3.14 integration tests to the official Home Assistant
+  2026.12.3 test framework, retaining Python 3.12 and 3.13 test environments.
+
 ## [0.4.4] - 2026-11-04
 
 ### Changed

@@ -6,15 +6,19 @@ Skipped automatically when the package is not available.
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
-pytest.importorskip("pytest_homeassistant_custom_component")
+if find_spec("pytest_homeassistant") is not None:
+    from pytest_homeassistant.common import MockConfigEntry
+else:
+    pytest.importorskip("pytest_homeassistant_custom_component")
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.onecom_dyndns.const import (
     CONF_DOMAIN,

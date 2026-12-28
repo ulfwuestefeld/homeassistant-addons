@@ -18,7 +18,7 @@ from custom_components.gas_water_meter.websocket import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
-from .conftest import MOCK_GAS_CONFIG, MOCK_WATER_CONFIG
+from .conftest import MOCK_GAS_CONFIG, MOCK_WATER_CONFIG, MockConfigEntry
 
 
 @pytest.fixture(autouse=True)
@@ -43,12 +43,6 @@ def _ensure_recorder_instance(hass: HomeAssistant) -> None:
     hass.data[DATA_INSTANCE] = MagicMock()
     hass.data[DATA_INSTANCE].async_import_statistics = MagicMock(return_value=None)
     hass.data[DATA_INSTANCE].async_add_executor_job = AsyncMock(side_effect=lambda target, *args: target(*args))
-
-
-try:
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-except ImportError:
-    from unittest.mock import MagicMock as MockConfigEntry
 
 
 def test_days_between_calculation() -> None:

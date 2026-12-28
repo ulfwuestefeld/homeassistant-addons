@@ -12,12 +12,7 @@ from custom_components.gas_water_meter.db import MeterDatabase
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 
-from .conftest import MOCK_GAS_CONFIG, MOCK_WATER_CONFIG
-
-try:
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-except ImportError:
-    from unittest.mock import MagicMock as MockConfigEntry
+from .conftest import MOCK_GAS_CONFIG, MOCK_WATER_CONFIG, MockConfigEntry
 
 
 async def _setup_domain_with_db(hass: HomeAssistant) -> MeterDatabase:

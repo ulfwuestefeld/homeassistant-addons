@@ -10,6 +10,7 @@ import tempfile
 from typing import Any
 
 from aiohttp import web
+from aiohttp.multipart import BodyPartReader, MultipartReader
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
@@ -20,6 +21,30 @@ from .ocr import extract_exif_datetime, is_tesseract_available, read_meter_image
 _LOGGER = logging.getLogger(__name__)
 
 UPLOAD_MAX_SIZE = 20 * 1024 * 1024  # 20 MB
+ENTRY_ID_MAX_SIZE = 256
+UPLOAD_CHUNK_SIZE = 64 * 1024
+
+
+async def _read_part(part: BodyPartReader, remaining: int) -> tuple[bytes | web.Response, int]:
+    """Read one part without buffering unknown fields or exceeding the upload budget."""
+    limit = remaining
+    message = "Upload too large"
+    if part.name == "file":
+        limit = min(limit, UPLOAD_MAX_SIZE)
+        message = "File too large (max 20 MB)"
+    elif part.name == "entry_id":
+        limit = min(limit, ENTRY_ID_MAX_SIZE)
+        message = "Entry ID too large"
+
+    data = bytearray()
+    part_size = 0
+    while chunk := await part.read_chunk(size=UPLOAD_CHUNK_SIZE):
+        part_size += len(chunk)
+        if part_size > limit:
+            return _json_error(message, 413), part_size
+        if part.name in ("file", "entry_id"):
+            data.extend(chunk)
+    return bytes(data), part_size
 
 
 class ImageUploadView(HomeAssistantView):
@@ -38,6 +63,11 @@ class ImageUploadView(HomeAssistantView):
         content, entry_id, ext = await self._read_upload(request)
         if isinstance(content, web.Response):
             return content  # Error response
+
+        if entry_id:
+            entry = self._hass.config_entries.async_get_entry(entry_id)
+            if entry is None or entry.domain != DOMAIN:
+                return _json_error("Unknown meter", 400)
 
         tmp_path = self._save_to_temp(content, ext)
         try:
@@ -64,23 +94,30 @@ class ImageUploadView(HomeAssistantView):
         entry_id: str | None = None
         ext = ".jpg"
 
+        total_size = 0
         while True:
             part = await reader.next()
             if part is None:
                 break
+            if isinstance(part, MultipartReader):
+                return _json_error("Nested multipart is not supported", 400), None, ""
+            data, part_size = await _read_part(part, UPLOAD_MAX_SIZE + ENTRY_ID_MAX_SIZE - total_size)
+            if isinstance(data, web.Response):
+                return data, None, ""
+            total_size += part_size
             if part.name == "file":
-                file_content = await part.read(decode=False)
+                file_content = data
                 ct = part.headers.get("Content-Type", "")
                 ext = _ext_from_content_type(ct) or ".jpg"
             elif part.name == "entry_id":
-                entry_id = (await part.text()).strip()
+                try:
+                    entry_id = data.decode("utf-8").strip()
+                except UnicodeDecodeError:
+                    return _json_error("Invalid entry ID", 400), None, ""
 
-        if file_content is None:
-            return _json_error("No 'file' field in upload", 400), None, ""
-        if len(file_content) > UPLOAD_MAX_SIZE:
-            return _json_error("File too large (max 20 MB)", 413), None, ""
         if not file_content:
-            return _json_error("Empty file", 400), None, ""
+            message = "No 'file' field in upload" if file_content is None else "Empty file"
+            return _json_error(message, 400), None, ""
 
         return file_content, entry_id, ext
 

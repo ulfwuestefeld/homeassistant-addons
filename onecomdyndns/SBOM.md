@@ -1,8 +1,8 @@
 # sbom (Software Bill of Materials)
 
 **Project:** One.com DynDNS Updater  
-**Version:** 1.5.8<br>
-**Date:** 2026-11-04<br>
+**Version:** 1.5.9<br>
+**Date:** 2026-12-28<br>
 **License:** MIT  
 
 ## Overview
@@ -13,7 +13,7 @@ This document provides a complete inventory of all software components used in t
 
 | Component | Version | License | Description |
 |-----------|---------|---------|-------------|
-| One.com DynDNS Updater | 1.5.8 | MIT | Main application |
+| One.com DynDNS Updater | 1.5.9 | MIT | Main application |
 
 ### Source Files
 
@@ -31,18 +31,14 @@ This document provides a complete inventory of all software components used in t
 | Package | Min. Version | License | Purpose |
 |---------|--------------|---------|---------|
 | requests | 2.34.2 | Apache-2.0 | HTTP client for API calls |
-| acme | 5.9.0 | Apache-2.0 | Let's Encrypt ACME protocol |
-| josepy | 2.2.0 | Apache-2.0 | JOSE/JWK cryptographic operations |
-| cryptography | 50.0.2 | Apache-2.0 / BSD-3-Clause | Cryptographic primitives |
+| acme | 5.12.1 | Apache-2.0 | Let's Encrypt ACME protocol |
+| josepy | 2.4.0 | Apache-2.0 | JOSE/JWK cryptographic operations |
+| cryptography | 51.0.1 | Apache-2.0 / BSD-3-Clause | Cryptographic primitives |
 
 ### Python Packages (Production -- Custom Integration)
 
-| Package | Version | License | Purpose |
-|---------|---------|---------|---------|
-| acme | 5.9.0 | Apache-2.0 | Let's Encrypt ACME protocol |
-| josepy | 2.2.0 | Apache-2.0 | JOSE/JWK cryptographic operations |
-
-> `requests` and `cryptography` are provided by Home Assistant Core but the add-on pins/declares compatible versions for the bundled environment.
+The custom integration declares no additional Python requirements in its manifest.
+The add-on declares its own minimum versions for the bundled environment.
 
 ### Python Packages (Development/Testing)
 
@@ -50,9 +46,9 @@ This document provides a complete inventory of all software components used in t
 |---------|--------------|---------|---------|
 | pytest | >=9.2.0 | MIT | Testing framework |
 | pytest-cov | >=7.1.0 | MIT | Code coverage |
-| pytest-asyncio | >=1.4.1.post1 | Apache-2.0 | Async test support |
+| pytest-asyncio | >=1.5.0 | Apache-2.0 | Async test support |
 | responses | >=0.26.3 | Apache-2.0 | HTTP mocking |
-| pytest-homeassistant-custom-component | 0.13.375 (Python 3.14) | MIT | HA integration test framework (optional) |
+| pytest-homeassistant | 2026.12.3 (Python 3.14) | Apache-2.0 | HA integration test framework (optional; separate environment) |
 | ruff | >=0.17.3 | MIT | Linting |
 | bandit | 1.9.4 | Apache-2.0 | Security analysis |
 | pip-audit | 2.10.1 | Apache-2.0 | Dependency vulnerability audit |
@@ -115,7 +111,7 @@ This document provides a complete inventory of all software components used in t
 ## Dependency Graph
 
 ```
-One.com DynDNS Updater (1.5.8)
+One.com DynDNS Updater (1.5.9)
 ├── Python 3 (Alpine package)
 │   └── Alpine Linux 3.24
 │       ├── openssl
@@ -125,9 +121,9 @@ One.com DynDNS Updater (1.5.8)
 │   ├── urllib3
 │   ├── certifi
 │   └── charset-normalizer
-├── acme (>=5.9.0)
-│   ├── josepy (>=2.2.0)
-│   ├── cryptography (>=50.0.2)
+├── acme (>=5.12.1)
+│   ├── josepy (>=2.4.0)
+│   ├── cryptography (>=51.0.1)
 │   │   └── cffi
 │   └── requests
 └── Home Assistant Supervisor API

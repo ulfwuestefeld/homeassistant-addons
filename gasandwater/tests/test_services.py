@@ -13,12 +13,7 @@ from custom_components.gas_water_meter.ocr import OcrResult
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .conftest import MOCK_GAS_CONFIG, MOCK_READINGS
-
-try:
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-except ImportError:
-    from unittest.mock import MagicMock as MockConfigEntry
+from .conftest import MOCK_GAS_CONFIG, MOCK_READINGS, MockConfigEntry
 
 
 async def _setup_entry(hass: HomeAssistant) -> tuple[MockConfigEntry, MeterDatabase]:

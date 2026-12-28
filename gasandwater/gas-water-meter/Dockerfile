@@ -20,7 +20,7 @@ RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-d
 RUN apk add --no-cache --virtual .build-deps \
         py3-pip build-base libheif-dev python3-dev \
     && pip3 install --no-cache-dir --break-system-packages \
-        aiosqlite pillow-heif \
+        aiosqlite "pillow-heif>=1.3.0" \
     && apk del .build-deps
 
 # Copy the custom integration files
