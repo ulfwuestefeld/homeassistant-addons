@@ -11,8 +11,8 @@ A Home Assistant add-on that provides a custom integration for manually recordin
 - **Meter replacement support** — when the meter number changes between readings, consumption resets automatically; projections are based only on the current meter
 - **Energy Dashboard compatible** — sensors use `state_class: total_increasing` with proper device classes; additionally, external statistics with correct reading timestamps are imported (statistic ID: `gas_water_meter:<entry_id>`)
 - **Photo capture & upload** — attach photos in JPEG, PNG, HEIC/HEIF format (max 20 MB, 21 megapixels) with client-side validation; upload photos for existing readings from the history table
-- **Tesseract OCR** — extract meter readings and serial numbers from photos (pre-installed in add-on)
-- **HEIC/HEIF support** — Apple photo format supported via pillow-heif (pre-installed in add-on)
+- **Tesseract OCR** — extract meter readings and serial numbers when Tesseract is available to Home Assistant Core
+- **HEIC/HEIF support** — Apple photo format supported via the integration's pillow-heif dependency
 - **EXIF date extraction** — when uploading a photo without a timestamp, the capture date from the photo's EXIF data is used automatically
 - **Monthly consumption chart** — Chart.js visualization always aggregated by calendar month; reading periods spanning multiple months are distributed proportionally
 - **Gas energy conversion** — configure calorific value (Brennwert) and condition factor (Zustandszahl) to convert m³ to kWh
@@ -248,7 +248,11 @@ apk add --no-cache libheif
 brew install libheif
 ```
 
-Note: The add-on Dockerfile bundles `tesseract` and `pillow-heif` for the pre-built add-on image. If you install the integration in a generic Home Assistant Core environment, ensure the native binaries are present for OCR/HEIC features to work.
+Note: The integration runs in Home Assistant Core, not in the add-on container.
+Tesseract bundled in the add-on image is not automatically available to Core.
+The integration attempts to install the binary in Core when it is missing, but
+this may fail in restricted environments. Ensure the native binaries are
+available to Core for OCR/HEIC features to work.
 
 ## Version
 

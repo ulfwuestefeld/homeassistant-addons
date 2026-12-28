@@ -15,8 +15,8 @@ This add-on installs the **Gas & Water Meter** custom integration into your Home
 - **Meter replacement support** — when the meter number changes, consumption resets automatically; projections are based only on the current meter
 - **Energy Dashboard compatible** — sensors use `state_class: total_increasing` with proper device classes
 - **Photo capture & upload** — attach photos in JPEG, PNG, HEIC/HEIF format (max 20 MB, 21 megapixels) with automatic OCR; upload photos for existing readings from the history table
-- **HEIC/HEIF support** — Apple photo format supported via pillow-heif (pre-installed in add-on)
-- **Tesseract OCR** — extract meter readings and serial numbers from photos (Tesseract is pre-installed in this add-on)
+- **HEIC/HEIF support** — Apple photo format supported via the integration's pillow-heif dependency
+- **Tesseract OCR** — extract meter readings and serial numbers from photos when Tesseract is available to Home Assistant Core
 - **EXIF date extraction** — when uploading a photo without a timestamp, the capture date from the photo's EXIF data is used automatically
 - **Monthly consumption chart** — consumption always aggregated by calendar month; reading periods spanning multiple months are distributed proportionally
 - **Gas energy conversion** — configure calorific value (Brennwert) and condition factor (Zustandszahl) to convert m³ to kWh
@@ -55,6 +55,12 @@ This add-on installs the **Gas & Water Meter** custom integration into your Home
 2. Start the add-on — it will copy the integration files automatically
 3. **Restart Home Assistant** to activate the integration
 4. Go to **Settings** → **Devices & Services** → **Add Integration** and search for "Gas & Water Meter"
+
+The integration runs in Home Assistant Core, not in the add-on container.
+Tesseract installed in the add-on image is therefore not automatically
+available to the integration. The integration attempts to install Tesseract
+in the Core environment if it is missing; this can fail when package
+installation is unavailable or restricted. Manual entry remains available.
 
 ## Configuration
 
